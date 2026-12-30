@@ -3,6 +3,9 @@ name: Diagnostico Minimal
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -18,20 +21,6 @@ jobs:
       - name: Extrair projeto
         run: |
           unzip -q MinimalAndroid-MVP.zip -d extracted
-
-      - name: Mostrar arquivos do projeto
-        run: |
-          echo "===== ANDROID MANIFEST ====="
-          cat extracted/MinimalAndroid/app/src/main/AndroidManifest.xml
-
-          echo "===== ACCESSIBILITY SERVICE ====="
-          find extracted/MinimalAndroid/app/src/main -name "FocusAccessibilityService.kt" -exec cat {} \;
-
-          echo "===== NOTIFICATION SERVICE ====="
-          find extracted/MinimalAndroid/app/src/main -name "QuietNotificationListener.kt" -exec cat {} \;
-
-          echo "===== GRADLE CONFIG ====="
-          cat extracted/MinimalAndroid/app/build.gradle.kts
 
       - name: Gerar relatorio
         run: |
@@ -54,3 +43,4 @@ jobs:
         with:
           name: Diagnostico-Minimal
           path: diagnostico.txt
+          retention-days: 7
