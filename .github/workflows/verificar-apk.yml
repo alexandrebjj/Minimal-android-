@@ -26,9 +26,31 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      - name: Instalar componentes Android
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extrair projeto
         run: |
           unzip -q MinimalAndroid-MVP.zip -d extracted
+
+      - name: Configurar compatibilidade Java 17
+        run: |
+          cat >> extracted/MinimalAndroid/app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
 
       - name: Compilar APK
         run: |
