@@ -44,17 +44,15 @@ jobs:
           cp -R extracted/MinimalAndroid/. .
           rm -rf extracted MinimalAndroid-MVP.zip
 
-      - name: Ajustar compatibilidade Java e Kotlin
+      - name: Configurar compatibilidade Java 17
         run: |
           cat >> app/build.gradle.kts <<'EOF'
 
-          tasks.withType<JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
-
-          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
           }
           EOF
 
