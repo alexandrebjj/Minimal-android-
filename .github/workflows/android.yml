@@ -24,7 +24,12 @@ jobs:
           java-version: '17'
 
       - name: Preparar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;35.0.0
+          accept-android-sdk-licenses: true
 
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -34,13 +39,8 @@ jobs:
       - name: Extrair projeto
         run: |
           unzip -q MinimalAndroid-MVP.zip -d extracted
-          cp -R extracted/. .
+          cp -R extracted/MinimalAndroid/. .
           rm -rf extracted MinimalAndroid-MVP.zip
-
-      - name: Instalar SDK
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Compilar aplicativo
         run: gradle :app:assembleDebug
