@@ -1,67 +1,56 @@
 
-name: Build Minimal APK
+name: Diagnostico Minimal
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  diagnostico:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar arquivos
+      - name: Baixar repositorio
         uses: actions/checkout@v4
-
-      - name: Preparar Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Preparar Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Aceitar licencas e instalar componentes
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Preparar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Extrair projeto
         run: |
           unzip -q MinimalAndroid-MVP.zip -d extracted
-          cp -R extracted/MinimalAndroid/. .
-          rm -rf extracted MinimalAndroid-MVP.zip
 
-      - name: Configurar compatibilidade Java 17
+      - name: Mostrar arquivos do projeto
         run: |
-          cat >> app/build.gradle.kts <<'EOF'
+          echo "===== ANDROID MANIFEST ====="
+          cat extracted/MinimalAndroid/app/src/main/AndroidManifest.xml
 
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
-          EOF
+          echo "===== ACCESSIBILITY SERVICE ====="
+          find extracted/MinimalAndroid/app/src/main -name "FocusAccessibilityService.kt" -exec cat {} \;
 
-      - name: Compilar aplicativo
-        run: gradle :app:assembleDebug
+          echo "===== NOTIFICATION SERVICE ====="
+          find extracted/MinimalAndroid/app/src/main -name "QuietNotificationListener.kt" -exec cat {} \;
 
-      - name: Disponibilizar APK
+          echo "===== GRADLE CONFIG ====="
+          cat extracted/MinimalAndroid/app/build.gradle.kts
+
+      - name: Gerar relatorio
+        run: |
+          {
+            echo "===== ANDROID MANIFEST ====="
+            cat extracted/MinimalAndroid/app/src/main/AndroidManifest.xml
+
+            echo "===== ACCESSIBILITY SERVICE ====="
+            find extracted/MinimalAndroid/app/src/main -name "FocusAccessibilityService.kt" -exec cat {} \;
+
+            echo "===== NOTIFICATION SERVICE ====="
+            find extracted/MinimalAndroid/app/src/main -name "QuietNotificationListener.kt" -exec cat {} \;
+
+            echo "===== GRADLE CONFIG ====="
+            cat extracted/MinimalAndroid/app/build.gradle.kts
+          } > diagnostico.txt
+
+      - name: Disponibilizar relatorio
         uses: actions/upload-artifact@v4
         with:
-          name: Minimal-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          name: Diagnostico-Minimal
+          path: diagnostico.txt
