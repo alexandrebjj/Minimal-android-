@@ -1,46 +1,59 @@
 
-name: Diagnostico Minimal
+name: Verificar APK Minimal
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
 
 jobs:
-  diagnostico:
+  verificar:
     runs-on: ubuntu-latest
 
     steps:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
       - name: Extrair projeto
         run: |
           unzip -q MinimalAndroid-MVP.zip -d extracted
 
-      - name: Gerar relatorio
+      - name: Compilar APK
         run: |
+          cd extracted/MinimalAndroid
+          gradle :app:assembleDebug
+
+      - name: Verificar assinatura e pacote
+        run: |
+          APK="extracted/MinimalAndroid/app/build/outputs/apk/debug/app-debug.apk"
+          SDK_TOOLS="${ANDROID_HOME}/build-tools"
+
+          APKSIGNER=$(find "$SDK_TOOLS" -name apksigner | sort -V | tail -n 1)
+          AAPT=$(find "$SDK_TOOLS" -name aapt | sort -V | tail -n 1)
+
           {
-            echo "===== ANDROID MANIFEST ====="
-            cat extracted/MinimalAndroid/app/src/main/AndroidManifest.xml
+            echo "===== IDENTIDADE DO APK ====="
+            "$AAPT" dump badging "$APK"
 
-            echo "===== ACCESSIBILITY SERVICE ====="
-            find extracted/MinimalAndroid/app/src/main -name "FocusAccessibilityService.kt" -exec cat {} \;
-
-            echo "===== NOTIFICATION SERVICE ====="
-            find extracted/MinimalAndroid/app/src/main -name "QuietNotificationListener.kt" -exec cat {} \;
-
-            echo "===== GRADLE CONFIG ====="
-            cat extracted/MinimalAndroid/app/build.gradle.kts
-          } > diagnostico.txt
+            echo "===== VERIFICACAO DA ASSINATURA ====="
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+          } > verificacao.txt
 
       - name: Disponibilizar relatorio
         uses: actions/upload-artifact@v4
         with:
-          name: Diagnostico-Minimal
-          path: diagnostico.txt
+          name: Verificacao-APK
+          path: verificacao.txt
           retention-days: 7
